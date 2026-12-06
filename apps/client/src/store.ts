@@ -13,6 +13,13 @@ import type {
   Tier,
 } from '@gemcrest/engine';
 import { sound } from './sound';
+import { LocalSocket } from './localServer';
+
+/**
+ * True when this build has no game server behind it (e.g. a static deploy on Vercel): the browser
+ * then runs the table itself, for play against computer opponents.
+ */
+export const LOCAL_MODE: boolean = __GEMCREST_LOCAL__;
 
 type GameSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
@@ -98,11 +105,17 @@ export function codeFromUrl(): string | null {
 }
 
 function setUrlForRoom(code: string | null) {
-  const target = code ? `/r/${code}` : '/';
+  const target = code && !LOCAL_MODE ? `/r/${code}` : '/';
   if (location.pathname !== target) history.replaceState(null, '', target);
 }
 
-const socket: GameSocket = io({ autoConnect: false, transports: ['websocket', 'polling'] });
+const serverUrl = import.meta.env.VITE_SERVER_URL as string | undefined;
+const socketOptions = { autoConnect: false, transports: ['websocket', 'polling'] };
+const socket: GameSocket = LOCAL_MODE
+  ? (new LocalSocket() as unknown as GameSocket)
+  : serverUrl
+    ? io(serverUrl, socketOptions)
+    : io(socketOptions);
 
 function call<T>(emit: (cb: (r: Ack<T>) => void) => void): Promise<Ack<T>> {
   return new Promise((resolve) => {

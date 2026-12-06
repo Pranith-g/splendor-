@@ -5,6 +5,7 @@ import { Table3D } from '../game/Table3D';
 import { Board2D } from '../game/Board2D';
 import { Hud } from '../game/Hud';
 import { useStore } from '../store';
+import { TableBoundary } from '../ui/TableBoundary';
 
 export function Game() {
   const select = useStore((s) => s.select);
@@ -18,18 +19,20 @@ export function Game() {
         back instant.
       */}
       <div className="stage3d" style={flat ? { visibility: 'hidden', pointerEvents: 'none' } : undefined} aria-hidden={flat}>
-        <Canvas
-          shadows
-          dpr={[1, 2]}
-          frameloop={flat ? 'never' : 'always'}
-          camera={{ fov: 40, near: 0.5, far: 200, position: [0, 18, 12] }}
-          gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 }}
-          onPointerMissed={() => select(null)}
-        >
-          <Suspense fallback={null}>
-            <Table3D cinematic={viewMode === 'cinematic'} />
-          </Suspense>
-        </Canvas>
+        <TableBoundary>
+          <Canvas
+            shadows
+            dpr={[1, 2]}
+            frameloop={flat ? 'never' : 'always'}
+            camera={{ fov: 40, near: 0.5, far: 200, position: [0, 18, 12] }}
+            gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 }}
+            onPointerMissed={() => select(null)}
+          >
+            <Suspense fallback={null}>
+              <Table3D cinematic={viewMode === 'cinematic'} />
+            </Suspense>
+          </Canvas>
+        </TableBoundary>
       </div>
       {flat && <Board2D />}
       <Hud />

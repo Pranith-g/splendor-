@@ -478,6 +478,22 @@ h4 {
   position: absolute;
   inset: 0;
 }
+.table-failed {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  max-width: min(420px, calc(100% - 32px));
+  padding: 1em 1.3em;
+  border: 1px solid var(--gilt);
+  border-radius: 12px;
+  background: #4a2a10;
+  text-align: center;
+  z-index: 40;
+}
+.table-failed p {
+  margin: 0.3em 0;
+}
 
 .hud {
   position: absolute;
