@@ -1,0 +1,63 @@
+# Gemcrest
+
+A 3D online gem-trading, engine-building card game for 2–4 players, playable in the browser
+with friends (share a room link) or against computer opponents.
+
+Gemcrest plays like the classic Splendor-style engine builder: collect gems, buy cards that give
+permanent discounts, attract patrons, and be the first to reach 15 prestige. The name, artwork,
+card list and rules text are all original. **Gemcrest is an independent fan-made game and is not
+affiliated with or endorsed by any board game publisher.**
+
+## Features
+
+- Real-time online rooms: create a table, share the `/r/CODE` link, 2–4 seats
+- Computer opponents (Easy / Normal) to fill empty seats
+- Full 3D table (react-three-fiber): faceted gem chips, cards that fly when bought or reserved, deck refills, patrons
+- All card and patron art is drawn procedurally at runtime: no image files
+- Reconnect: reload or drop out and you get your seat back; a bot plays your turns while you're away (after 60 s)
+- Server-authoritative rules: hidden information (deck order, other players' blind reserves) never reaches the browser
+- Rematch, game log, rules page, synthesized sound effects, mobile layout
+
+## Rules in one minute
+
+On your turn do **one** thing:
+
+1. Take 3 gems of different colours, or
+2. take 2 gems of one colour (only from a pile of 4 or more), or
+3. reserve a card (from the table or blind from a deck) and take 1 gold (wild), max 3 reserved, or
+4. buy a card from the table or your reserve.
+
+Every card you own is a permanent 1-gem discount of its colour. You may hold at most 10 gems.
+A patron visits automatically when your cards meet their wishes (3 prestige). When someone reaches
+15 prestige the round is finished; most prestige wins, ties go to the player with fewer cards.
+
+## Project layout
+
+```
+packages/engine   Pure TypeScript rules engine, card table, bot AI, Socket.IO protocol types
+apps/server       Node + Express + Socket.IO: rooms, bots, reconnects; serves the built client
+apps/client       Vite + React + react-three-fiber 3D client
+```
+
+## Develop
+
+Requires Node 20+.
+
+```bash
+npm install
+npm run dev        # server on :3001 + client on http://localhost:5173
+npm test           # engine unit tests + online integration test
+npm run simulate -- 1000   # 1000 bot-vs-bot games: crash check + balance stats
+npm run typecheck
+```
+
+## Production
+
+```bash
+npm install
+npm run build      # builds apps/client/dist
+npm start          # one server on $PORT (default 3001) serves the game and the sockets
+```
+
+Any always-on Node host works (Render, Railway, Fly.io, a VPS). Rooms live in server memory, so
+run a single instance.

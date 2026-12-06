@@ -1,0 +1,29 @@
+{
+  "name": "gemcrest",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Gemcrest - a 3D online gem-trading engine-building card game for 2-4 players",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n server,client -c yellow,cyan \"npm run dev -w @gemcrest/server\" \"npm run dev -w @gemcrest/client\"",
+    "build": "npm run build -w @gemcrest/client",
+    "start": "npm run start -w @gemcrest/server",
+    "test": "vitest run",
+    "typecheck": "tsc -p packages/engine && tsc -p apps/server && tsc -p apps/client",
+    "simulate": "tsx packages/engine/scripts/simulate.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "concurrently": "^9.2.5",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
