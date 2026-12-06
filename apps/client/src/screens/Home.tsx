@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { MAX_NAME_LENGTH } from '@gemcrest/engine';
-import { codeFromUrl, useStore } from '../store';
+import { LOCAL_MODE, codeFromUrl, useStore } from '../store';
 import { GemMark } from '../ui/GemMark';
 
 export function Home() {
@@ -11,7 +11,7 @@ export function Home() {
   const connection = useStore((s) => s.connection);
   const closedReason = useStore((s) => s.closedReason);
   const setShowRules = useStore((s) => s.setShowRules);
-  const linkCode = codeFromUrl();
+  const linkCode = LOCAL_MODE ? null : codeFromUrl();
   const [code, setCode] = useState(linkCode ?? '');
   const [busy, setBusy] = useState(false);
 
@@ -58,27 +58,33 @@ export function Home() {
           </button>
         ) : (
           <button className="btn primary big" disabled={!nameOk || !online || busy} onClick={() => run(createRoom)}>
-            Create a table
+            {LOCAL_MODE ? 'Play vs computer' : 'Create a table'}
           </button>
         )}
 
-        <div className="divider">
-          <span>or join with a code</span>
-        </div>
+        {LOCAL_MODE ? (
+          <p className="hint">Play against computer opponents right here in your browser.</p>
+        ) : (
+          <>
+            <div className="divider">
+              <span>or join with a code</span>
+            </div>
 
-        <form className="join-row" onSubmit={onJoin}>
-          <input
-            className="code-input"
-            value={code}
-            maxLength={5}
-            placeholder="ABCDE"
-            aria-label="Room code"
-            onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
-          />
-          <button className="btn" type="submit" disabled={!nameOk || !online || busy || code.length !== 5}>
-            Join
-          </button>
-        </form>
+            <form className="join-row" onSubmit={onJoin}>
+              <input
+                className="code-input"
+                value={code}
+                maxLength={5}
+                placeholder="ABCDE"
+                aria-label="Room code"
+                onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
+              />
+              <button className="btn" type="submit" disabled={!nameOk || !online || busy || code.length !== 5}>
+                Join
+              </button>
+            </form>
+          </>
+        )}
 
         {!nameOk && <p className="hint">Enter a name to play.</p>}
 

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useStore } from '../store';
+import { LOCAL_MODE, useStore } from '../store';
 import { GemMark } from '../ui/GemMark';
 
 export function Lobby() {
@@ -33,17 +33,21 @@ export function Lobby() {
         <header className="lobby-head">
           <GemMark size={36} color="sapphire" />
           <div>
-            <h2>Table {room.code}</h2>
-            <p className="tagline">{room.youId ? 'Waiting for players' : 'You are watching this table'}</p>
+            <h2>{LOCAL_MODE ? 'Your table' : `Table ${room.code}`}</h2>
+            <p className="tagline">
+              {LOCAL_MODE ? 'Add 1 to 3 computer opponents' : room.youId ? 'Waiting for players' : 'You are watching this table'}
+            </p>
           </div>
         </header>
 
-        <div className="share">
-          <input readOnly value={link} onFocus={(e) => e.currentTarget.select()} aria-label="Invite link" />
-          <button className="btn" onClick={copy}>
-            {copied ? 'Copied!' : 'Copy link'}
-          </button>
-        </div>
+        {!LOCAL_MODE && (
+          <div className="share">
+            <input readOnly value={link} onFocus={(e) => e.currentTarget.select()} aria-label="Invite link" />
+            <button className="btn" onClick={copy}>
+              {copied ? 'Copied!' : 'Copy link'}
+            </button>
+          </div>
+        )}
 
         <ol className="seats">
           {room.seats.map((s, i) => (

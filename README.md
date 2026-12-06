@@ -61,3 +61,11 @@ npm start          # one server on $PORT (default 3001) serves the game and the 
 
 Any always-on Node host works (Render, Railway, Fly.io, a VPS). Rooms live in server memory, so
 run a single instance.
+
+### Static hosting (Vercel)
+
+Vercel can't run the always-on Socket.IO server, so a build on Vercel (`vercel.json` is included)
+runs the table in the browser instead: you play against computer opponents, and online tables with
+friends are hidden. To keep online play, run the server on an always-on host and set
+`VITE_SERVER_URL` (for example `https://gemcrest.example.com`) on the Vercel project; the client
+then connects there. `GEMCREST_LOCAL=1` or `GEMCREST_LOCAL=0` forces either mode in any build.
