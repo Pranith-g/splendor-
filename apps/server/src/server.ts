@@ -234,6 +234,16 @@ export function createGameServer(opts: GameServerOptions = {}): Promise<GameServ
     return room && seat ? { room, seat } : null;
   }
 
+  /** "Ana" twice at one table becomes "Ana" and "Ana 2", so turns and the log stay readable. */
+  function uniqueName(room: Room, name: string, exceptSeatId?: string): string {
+    const taken = new Set(room.seats.filter((s) => s.id !== exceptSeatId).map((s) => s.name.toLowerCase()));
+    if (!taken.has(name.toLowerCase())) return name;
+    for (let n = 2; ; n++) {
+      const candidate = `${name.slice(0, MAX_NAME_LENGTH - String(n).length - 1)} ${n}`;
+      if (!taken.has(candidate.toLowerCase())) return candidate;
+    }
+  }
+
   function enter(socket: ClientSocket, room: Room, name: string, session: string): Ack<{ code: string }> {
     if (socketRoom.has(socket.id)) leave(socket, true);
     const existing = room.seats.find((s) => !s.isBot && s.session === session);
@@ -249,9 +259,9 @@ export function createGameServer(opts: GameServerOptions = {}): Promise<GameServ
       }
       existing.socketId = socket.id;
       existing.disconnectedAt = null;
-      if (room.status === 'lobby') existing.name = name;
+      if (room.status === 'lobby') existing.name = uniqueName(room, name, existing.id);
     } else if (room.status === 'lobby' && room.seats.length < 4) {
-      room.seats.push({ id: randomUUID().slice(0, 8), name, isBot: false, botLevel: null, session, socketId: socket.id, disconnectedAt: null });
+      room.seats.push({ id: randomUUID().slice(0, 8), name: uniqueName(room, name), isBot: false, botLevel: null, session, socketId: socket.id, disconnectedAt: null });
     } else {
       room.spectators.add(socket.id);
     }

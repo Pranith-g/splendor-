@@ -9,7 +9,7 @@ function fromCanvas(key: string, make: () => HTMLCanvasElement): THREE.Texture {
   if (!t) {
     t = new THREE.CanvasTexture(make());
     t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = 8;
+    t.anisotropy = 16;
     t.needsUpdate = true;
     cache.set(key, t);
   }

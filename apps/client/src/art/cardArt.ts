@@ -311,18 +311,27 @@ function pip(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, c
   ctx.strokeStyle = 'rgba(255,255,255,0.35)';
   ctx.lineWidth = 1.5;
   ctx.stroke();
-  ctx.fillStyle = s.ink;
-  ctx.font = `700 ${Math.round(r * 1.15)}px ${DISPLAY}`;
+  ctx.font = `700 ${Math.round(r * 1.45)}px ${DISPLAY}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(String(n), cx, cy + 1);
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = Math.max(3, r * 0.16);
+  ctx.strokeStyle = s.ink.startsWith('#f') ? 'rgba(0,0,0,0.55)' : 'rgba(255,255,255,0.7)';
+  ctx.strokeText(String(n), cx, cy + 2);
+  ctx.fillStyle = s.ink;
+  ctx.fillText(String(n), cx, cy + 2);
 }
+
+/** Art is drawn in a 320-wide coordinate space but rendered at 2x so text stays sharp up close. */
+const RES = 2;
 
 function makeCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  return [c, c.getContext('2d')!];
+  c.width = w * RES;
+  c.height = h * RES;
+  const ctx = c.getContext('2d')!;
+  ctx.scale(RES, RES);
+  return [c, ctx];
 }
 
 const faceCache = new Map<string, HTMLCanvasElement>();
@@ -340,11 +349,12 @@ export function cardFaceCanvas(card: Card): HTMLCanvasElement {
   ctx.clip();
   parchment(ctx, CARD_W, CARD_H, hash(card.id + 'p'));
 
-  // illustration
+  // illustration fills everything under the header
+  const HEADER = 96;
   const ix = 18;
-  const iy = 84;
+  const iy = HEADER + 6;
   const iw = CARD_W - 36;
-  const ih = 218;
+  const ih = CARD_H - iy - 18;
   ctx.save();
   roundRect(ctx, ix, iy, iw, ih, 10);
   ctx.clip();
@@ -357,45 +367,49 @@ export function cardFaceCanvas(card: Card): HTMLCanvasElement {
   ctx.lineWidth = 3;
   ctx.stroke();
 
-  // header band
-  const band = ctx.createLinearGradient(0, 0, 0, 78);
+  // header band: big prestige number on the left, the bonus gem on the right
+  const band = ctx.createLinearGradient(0, 0, 0, HEADER);
   band.addColorStop(0, s.base);
   band.addColorStop(1, s.dark);
   ctx.fillStyle = band;
-  ctx.fillRect(0, 0, CARD_W, 76);
+  ctx.fillRect(0, 0, CARD_W, HEADER);
   ctx.fillStyle = 'rgba(255,255,255,0.15)';
   ctx.fillRect(0, 0, CARD_W, 4);
   if (card.points > 0) {
-    ctx.font = `700 60px ${DISPLAY}`;
+    ctx.font = `700 84px ${DISPLAY}`;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.lineWidth = 5;
-    ctx.strokeStyle = 'rgba(0,0,0,0.45)';
-    ctx.strokeText(String(card.points), 22, 42);
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 9;
+    ctx.strokeStyle = 'rgba(20,10,4,0.75)';
+    ctx.strokeText(String(card.points), 26, 54);
     ctx.fillStyle = '#fff6df';
-    ctx.fillText(String(card.points), 22, 42);
+    ctx.fillText(String(card.points), 26, 54);
   }
-  drawGem(ctx, CARD_W - 50, 40, 26, card.bonus);
+  drawGem(ctx, CARD_W - 54, 48, 34, card.bonus);
 
-  // title
-  ctx.fillStyle = '#3b2a17';
-  ctx.font = `600 22px ${BODY}`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(card.title, CARD_W / 2, 326);
-  ctx.fillStyle = tier.frame;
-  ctx.fillRect(CARD_W / 2 - 50, 344, 100, 2);
-
-  // cost pips along the bottom
+  // cost: large chips in a 2-wide grid at the bottom left, readable from across the table
   const costs = GEMS.filter((g) => card.cost[g] > 0);
-  const r = 25;
-  const gap = 12;
-  const total = costs.length * (r * 2) + (costs.length - 1) * gap;
-  let px = CARD_W / 2 - total / 2 + r;
-  for (const g of costs) {
-    pip(ctx, px, 392, r, g, card.cost[g]);
-    px += r * 2 + gap;
-  }
+  const r = 50;
+  const gap = 8;
+  const cols = Math.min(2, costs.length);
+  const rows = Math.ceil(costs.length / 2);
+  const pad = 7;
+  const gridW = cols * r * 2 + (cols - 1) * gap;
+  const gridH = rows * r * 2 + (rows - 1) * gap;
+  const gx = ix + 4 + pad;
+  const gy = CARD_H - 24 - pad - gridH;
+  roundRect(ctx, gx - pad, gy - pad, gridW + pad * 2, gridH + pad * 2, r + pad);
+  ctx.fillStyle = 'rgba(250,240,215,0.88)';
+  ctx.fill();
+  ctx.strokeStyle = tier.frame;
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+  costs.forEach((g, i) => {
+    const col = i % 2;
+    const row = Math.floor(i / 2);
+    pip(ctx, gx + r + col * (r * 2 + gap), gy + r + row * (r * 2 + gap), r, g, card.cost[g]);
+  });
   ctx.restore();
 
   // frame
@@ -569,19 +583,25 @@ export function patronCanvas(patron: Patron): HTMLCanvasElement {
   ctx.fillText(String(patron.points), 54, 62);
 
   // requirements as little card shapes
-  let ry = 120;
+  const rh = 58;
+  const rgap = 8;
+  let ry = S - 22 - reqs.length * rh - (reqs.length - 1) * rgap;
   for (const gem of reqs) {
     const s = GEM_STYLE[gem];
-    roundRect(ctx, 26, ry, 58, 50, 7);
+    roundRect(ctx, 20, ry, 74, rh, 8);
     ctx.fillStyle = s.base;
     ctx.fill();
     ctx.lineWidth = 3;
     ctx.strokeStyle = s.dark;
     ctx.stroke();
+    ctx.font = `700 46px ${DISPLAY}`;
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = s.ink.startsWith('#f') ? 'rgba(0,0,0,0.55)' : 'rgba(255,255,255,0.7)';
+    ctx.strokeText(String(patron.req[gem]), 57, ry + rh / 2 + 2);
     ctx.fillStyle = s.ink;
-    ctx.font = `700 34px ${DISPLAY}`;
-    ctx.fillText(String(patron.req[gem]), 55, ry + 27);
-    ry += 60;
+    ctx.fillText(String(patron.req[gem]), 57, ry + rh / 2 + 2);
+    ry += rh + rgap;
   }
   ctx.restore();
   roundRect(ctx, 4, 4, S - 8, S - 8, 21);

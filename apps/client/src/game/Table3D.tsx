@@ -32,13 +32,20 @@ import { Mover } from './Mover';
 import { Card3D, Chip, Deck3D, Patron3D, TokenPile } from './pieces';
 import { matTexture, woodTexture } from './textures';
 
-const TARGET: Vec3 = [1.4, 0, -0.5];
+const TARGET: Vec3 = [1.4, 0, -0.1];
+const CINE_TARGET: Vec3 = [1.6, 0, -0.4];
 
-function CameraRig() {
+function CameraRig({ cinematic }: { cinematic: boolean }) {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const size = useThree((s) => s.size);
-  const controls = useThree((s) => s.controls) as unknown as { target: THREE.Vector3; update: () => void } | null;
+  const controls = useThree((s) => s.controls) as unknown as {
+    target: THREE.Vector3;
+    update: () => void;
+    addEventListener: (type: string, fn: () => void) => void;
+    removeEventListener: (type: string, fn: () => void) => void;
+  } | null;
   const resetKey = useStore((s) => s.cameraResetKey);
+  const target = cinematic ? CINE_TARGET : TARGET;
 
   useEffect(() => {
     const aspect = size.width / Math.max(1, size.height);
@@ -48,18 +55,45 @@ function CameraRig() {
     // opponents' details live in the HUD panels there anyway.
     const portrait = aspect < 0.8;
     const width = portrait ? 12.5 : 20.5;
-    const depth = portrait ? 16 : 17.5;
+    const depth = portrait ? 16 : 16.5;
     const dW = width / 2 / Math.tan(hHalf);
     const dH = (depth * 0.86) / 2 / Math.tan(vHalf);
-    const d = Math.max(dW, dH) * 1.02;
-    const elev = THREE.MathUtils.degToRad(portrait ? 66 : 57);
-    camera.position.set(TARGET[0], TARGET[1] + d * Math.sin(elev), TARGET[2] + d * Math.cos(elev));
-    camera.lookAt(...TARGET);
+    // Cinematic: lower and closer, framing the market rather than the whole table.
+    const d = Math.max(dW, dH) * (cinematic ? 0.88 : 1.02);
+    const elev = THREE.MathUtils.degToRad(cinematic ? (portrait ? 52 : 40) : portrait ? 66 : 57);
+    camera.position.set(target[0], target[1] + d * Math.sin(elev), target[2] + d * Math.cos(elev));
+    camera.lookAt(...target);
     if (controls) {
-      controls.target.set(...TARGET);
+      controls.target.set(...target);
       controls.update();
     }
-  }, [resetKey, size.width, size.height, camera, controls]);
+  }, [resetKey, size.width, size.height, camera, controls, cinematic, target]);
+
+  // Cinematic drift: a slow sway around the table that pauses while you drag the camera.
+  const lastTouch = useRef(-Infinity);
+  const sway = useRef(0);
+  useEffect(() => {
+    if (!controls) return;
+    const touch = () => (lastTouch.current = performance.now());
+    controls.addEventListener('start', touch);
+    controls.addEventListener('end', touch);
+    return () => {
+      controls.removeEventListener('start', touch);
+      controls.removeEventListener('end', touch);
+    };
+  }, [controls]);
+  const axis = useMemo(() => new THREE.Vector3(0, 1, 0), []);
+  const offset = useMemo(() => new THREE.Vector3(), []);
+  useFrame(({ clock }) => {
+    if (!cinematic || !controls) return;
+    if (performance.now() - lastTouch.current < 4000) return;
+    const want = Math.sin(clock.elapsedTime * 0.11) * 0.16;
+    const delta = want - sway.current;
+    sway.current = want;
+    offset.copy(camera.position).sub(controls.target).applyAxisAngle(axis, delta);
+    camera.position.copy(controls.target).add(offset);
+    camera.lookAt(controls.target);
+  });
 
   return (
     <OrbitControls
@@ -73,7 +107,7 @@ function CameraRig() {
       maxAzimuthAngle={0.75}
       minDistance={7}
       maxDistance={48}
-      target={TARGET}
+      target={target}
     />
   );
 }
@@ -253,7 +287,55 @@ function PlayerArea({ view, playerId, area, interactive }: { view: GameView; pla
   );
 }
 
-export function Table3D() {
+/** Tone-mapping exposure follows the view mode (the Canvas only reads its gl props once). */
+function Exposure({ value }: { value: number }) {
+  const gl = useThree((s) => s.gl);
+  useEffect(() => {
+    gl.toneMappingExposure = value;
+  }, [gl, value]);
+  return null;
+}
+
+/** A warm spotlight pooled on the market, a cool rim from behind and a candle by the bank. */
+function CinematicLights() {
+  const spot = useRef<THREE.SpotLight>(null);
+  const candle = useRef<THREE.PointLight>(null);
+  const scene = useThree((s) => s.scene);
+  useEffect(() => {
+    const s = spot.current;
+    if (!s) return;
+    s.target.position.set(0.6, 0, -0.8);
+    scene.add(s.target);
+    return () => {
+      scene.remove(s.target);
+    };
+  }, [scene]);
+  useFrame(({ clock }) => {
+    // a gentle candle flicker
+    if (candle.current) candle.current.intensity = 9 + Math.sin(clock.elapsedTime * 7.3) * 0.8 + Math.sin(clock.elapsedTime * 13.1) * 0.5;
+  });
+  return (
+    <>
+      <spotLight
+        ref={spot}
+        position={[1.5, 14, 6]}
+        angle={0.5}
+        penumbra={0.7}
+        intensity={420}
+        decay={2}
+        distance={40}
+        color="#ffe2b8"
+        castShadow
+        shadow-mapSize={[2048, 2048]}
+        shadow-bias={-0.0004}
+      />
+      <directionalLight position={[-4, 6, -14]} intensity={0.9} color="#9fb8ff" />
+      <pointLight ref={candle} position={[8.2, 2.2, -5.2]} intensity={9} color="#ff9a4a" distance={14} decay={1.6} />
+    </>
+  );
+}
+
+export function Table3D({ cinematic = false }: { cinematic?: boolean }) {
   const view = useStore((s) => s.view)!;
   const room = useStore((s) => s.room)!;
   const picked = useStore((s) => s.picked);
@@ -279,16 +361,17 @@ export function Table3D() {
 
   return (
     <>
-      <CameraRig />
-      <color attach="background" args={['#140c07']} />
-      <fog attach="fog" args={['#140c07', 32, 70]} />
-      <ambientLight intensity={0.45} />
-      <hemisphereLight args={['#ffe9c8', '#2a160b', 0.45]} />
+      <CameraRig cinematic={cinematic} />
+      <Exposure value={cinematic ? 0.92 : 1.05} />
+      <color attach="background" args={[cinematic ? '#0b0604' : '#140c07']} />
+      <fog attach="fog" args={cinematic ? ['#0b0604', 16, 42] : ['#140c07', 32, 70]} />
+      <ambientLight intensity={cinematic ? 0.16 : 0.45} />
+      <hemisphereLight args={['#ffe9c8', '#2a160b', cinematic ? 0.2 : 0.45]} />
       <directionalLight
         position={[6, 16, 9]}
-        intensity={1.7}
+        intensity={cinematic ? 0.55 : 1.7}
         color="#fff1dc"
-        castShadow
+        castShadow={!cinematic}
         shadow-mapSize={[2048, 2048]}
         shadow-camera-left={-16}
         shadow-camera-right={16}
@@ -296,7 +379,8 @@ export function Table3D() {
         shadow-camera-bottom={-14}
         shadow-bias={-0.0004}
       />
-      <pointLight position={[-8, 6, 4]} intensity={18} color="#ffb36b" distance={30} />
+      {cinematic && <CinematicLights />}
+      <pointLight position={[-8, 6, 4]} intensity={cinematic ? 10 : 18} color="#ffb36b" distance={30} />
       <Environment resolution={128} environmentIntensity={0.55}>
         <Lightformer intensity={2.2} position={[0, 6, -6]} scale={[12, 5, 1]} color="#fff3d6" />
         <Lightformer intensity={1.2} position={[-7, 4, 2]} rotation-y={Math.PI / 2} scale={[8, 4, 1]} color="#ffd9b0" />

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
   GEMS,
   MAX_RESERVED,
@@ -16,12 +16,54 @@ import {
   type TokenCounts,
 } from '@gemcrest/engine';
 import { canvasUrl, cardBackCanvas, cardFaceCanvas, patronCanvas } from '../art/cardArt';
-import { useStore } from '../store';
+import { useStore, VIEW_MODES, type ViewMode } from '../store';
 import { GEM_STYLE, TOKEN_ORDER } from '../theme';
 import { Chip } from '../ui/GemMark';
 
 function CardImg({ card, width = 120 }: { card: Card; width?: number }) {
   return <img className="card-img" src={canvasUrl(cardFaceCanvas(card))} width={width} alt={`${card.title}: ${card.points} prestige, produces ${card.bonus}`} />;
+}
+
+const VIEW_LABEL: Record<ViewMode, { short: string; long: string; title: string }> = {
+  '2d': { short: '2D', long: '2D', title: 'Flat board: biggest cards, easiest to read' },
+  '3d': { short: '3D', long: '3D', title: 'The 3D table' },
+  cinematic: { short: 'Cine', long: 'Cinematic', title: 'Cinematic 3D: low camera, dramatic light, slow drift' },
+};
+
+/** Three-way switch between the flat board, the 3D table and the cinematic camera. Press V to cycle. */
+function ViewToggle() {
+  const viewMode = useStore((s) => s.viewMode);
+  const setViewMode = useStore((s) => s.setViewMode);
+  const cycleViewMode = useStore((s) => s.cycleViewMode);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== 'v' || e.ctrlKey || e.metaKey || e.altKey) return;
+      if ((e.target as HTMLElement)?.closest('input, textarea')) return;
+      cycleViewMode();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [cycleViewMode]);
+  const index = VIEW_MODES.indexOf(viewMode);
+  return (
+    <div className="view-toggle" role="radiogroup" aria-label="View" style={{ '--i': index } as CSSProperties}>
+      <span className="view-toggle-thumb" aria-hidden="true" />
+      {VIEW_MODES.map((m) => (
+        <button
+          key={m}
+          role="radio"
+          aria-checked={viewMode === m}
+          className={viewMode === m ? 'on' : ''}
+          aria-label={VIEW_LABEL[m].long}
+          title={`${VIEW_LABEL[m].title} (press V to switch)`}
+          onClick={() => setViewMode(m)}
+        >
+          <span className="long">{VIEW_LABEL[m].long}</span>
+          <span className="short">{VIEW_LABEL[m].short}</span>
+        </button>
+      ))}
+    </div>
+  );
 }
 
 function TopBar() {
@@ -33,6 +75,7 @@ function TopBar() {
   const showLog = useStore((s) => s.showLog);
   const setShowLog = useStore((s) => s.setShowLog);
   const resetCamera = useStore((s) => s.resetCamera);
+  const viewMode = useStore((s) => s.viewMode);
   const leaveRoom = useStore((s) => s.leaveRoom);
 
   const onLeave = () => {
@@ -52,6 +95,7 @@ function TopBar() {
         </span>
       </div>
       <div className="top-actions">
+        <ViewToggle />
         <button className="icon-btn" title="How to play" aria-label="How to play" onClick={() => setShowRules(true)}>
           ?
         </button>
@@ -61,9 +105,11 @@ function TopBar() {
         <button className="icon-btn" title={muted ? 'Unmute' : 'Mute'} aria-label={muted ? 'Unmute' : 'Mute'} onClick={toggleMute}>
           {muted ? '🔇' : '🔊'}
         </button>
-        <button className="icon-btn" title="Reset camera" aria-label="Reset camera" onClick={resetCamera}>
-          ⟲
-        </button>
+        {viewMode !== '2d' && (
+          <button className="icon-btn" title="Reset camera" aria-label="Reset camera" onClick={resetCamera}>
+            ⟲
+          </button>
+        )}
         <button className="icon-btn" title="Leave game" aria-label="Leave game" onClick={onLeave}>
           ⎋
         </button>
@@ -155,7 +201,7 @@ function costLine(pay: Partial<TokenCounts>) {
   return (
     <span className="pay-line">
       {parts.map((c) => (
-        <Chip key={c} color={c} n={pay[c]!} size={22} />
+        <Chip key={c} color={c} n={pay[c]!} size={28} />
       ))}
     </span>
   );
@@ -250,11 +296,19 @@ function ActionPanel() {
     const b = bonuses(me);
     return (
       <div className="action-panel card-mode">
-        <CardImg card={card} width={110} />
+        <CardImg card={card} width={130} />
         <div className="card-actions">
           <h4>{card.title}</h4>
           <p className="card-meta">
             {card.points ? `${card.points} prestige · ` : ''}produces <b style={{ color: GEM_STYLE[card.bonus].light }}>{GEM_STYLE[card.bonus].label}</b>
+          </p>
+          <p className="cost-row">
+            Cost:{' '}
+            <span className="pay-line">
+              {GEMS.filter((g) => card.cost[g] > 0).map((g) => (
+                <Chip key={g} color={g} n={card.cost[g]} size={28} />
+              ))}
+            </span>
           </p>
           {pay ? (
             <p>You pay: {costLine(pay)}</p>
@@ -262,7 +316,7 @@ function ActionPanel() {
             <p className="muted">
               Still missing:{' '}
               {GEMS.filter((g) => card.cost[g] - b[g] - me.tokens[g] > 0).map((g) => (
-                <Chip key={g} color={g} n={card.cost[g] - b[g] - me.tokens[g]} size={20} />
+                <Chip key={g} color={g} n={card.cost[g] - b[g] - me.tokens[g]} size={28} />
               ))}
               {me.tokens.gold > 0 && <span> (minus {me.tokens.gold} gold)</span>}
             </p>

@@ -16,6 +16,15 @@ import { sound } from './sound';
 
 type GameSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
+/** How the table is drawn: a flat 2D board, the 3D table, or a closer, moodier 3D camera. */
+export type ViewMode = '2d' | '3d' | 'cinematic';
+export const VIEW_MODES: ViewMode[] = ['2d', '3d', 'cinematic'];
+
+function loadViewMode(): ViewMode {
+  const v = localStorage.getItem('gemcrest.view');
+  return VIEW_MODES.includes(v as ViewMode) ? (v as ViewMode) : '3d';
+}
+
 export type Selected =
   | { kind: 'market'; tier: Tier; slot: number; card: Card }
   | { kind: 'reserved'; index: number; card: Card }
@@ -36,6 +45,7 @@ interface State {
   showLog: boolean;
   cameraResetKey: number;
   closedReason: string | null;
+  viewMode: ViewMode;
 
   setName: (name: string) => void;
   createRoom: () => Promise<boolean>;
@@ -54,6 +64,8 @@ interface State {
   setShowRules: (v: boolean) => void;
   setShowLog: (v: boolean) => void;
   resetCamera: () => void;
+  setViewMode: (mode: ViewMode) => void;
+  cycleViewMode: () => void;
 }
 
 const LS = {
@@ -63,11 +75,18 @@ const LS = {
   muted: 'gemcrest.muted',
 };
 
+/**
+ * Each browser tab is its own player: the seat token lives in sessionStorage, which survives a
+ * reload of that tab but is not shared with other tabs. (In localStorage, a second tab opened to
+ * play with a friend on the same computer would take over the first tab's seat.)
+ */
+const tabStore = sessionStorage;
+
 function loadSession(): string {
-  let s = localStorage.getItem(LS.session);
+  let s = tabStore.getItem(LS.session);
   if (!s) {
     s = crypto.randomUUID();
-    localStorage.setItem(LS.session, s);
+    tabStore.setItem(LS.session, s);
   }
   return s;
 }
@@ -109,6 +128,7 @@ export const useStore = create<State>((set, get) => ({
   showLog: false,
   cameraResetKey: 0,
   closedReason: null,
+  viewMode: loadViewMode(),
 
   setName: (name) => {
     localStorage.setItem(LS.name, name);
@@ -122,7 +142,7 @@ export const useStore = create<State>((set, get) => ({
       get().notify(r.error);
       return false;
     }
-    localStorage.setItem(LS.room, r.code);
+    tabStore.setItem(LS.room, r.code);
     setUrlForRoom(r.code);
     set({ closedReason: null });
     return true;
@@ -133,11 +153,11 @@ export const useStore = create<State>((set, get) => ({
     const r = await call<{ code: string }>((cb) => socket.emit('room:join', { code, name, session }, cb));
     if (!r.ok) {
       get().notify(r.error);
-      if (localStorage.getItem(LS.room) === code.toUpperCase()) localStorage.removeItem(LS.room);
+      if (tabStore.getItem(LS.room) === code.toUpperCase()) tabStore.removeItem(LS.room);
       setUrlForRoom(null);
       return false;
     }
-    localStorage.setItem(LS.room, r.code);
+    tabStore.setItem(LS.room, r.code);
     setUrlForRoom(r.code);
     set({ closedReason: null });
     return true;
@@ -145,7 +165,7 @@ export const useStore = create<State>((set, get) => ({
 
   leaveRoom: () => {
     socket.emit('room:leave');
-    localStorage.removeItem(LS.room);
+    tabStore.removeItem(LS.room);
     setUrlForRoom(null);
     set({ room: null, view: null, picked: [], selected: null });
   },
@@ -205,6 +225,14 @@ export const useStore = create<State>((set, get) => ({
   setShowRules: (showRules) => set({ showRules }),
   setShowLog: (showLog) => set({ showLog }),
   resetCamera: () => set({ cameraResetKey: get().cameraResetKey + 1 }),
+  setViewMode: (viewMode) => {
+    localStorage.setItem('gemcrest.view', viewMode);
+    set({ viewMode });
+  },
+  cycleViewMode: () => {
+    const i = VIEW_MODES.indexOf(get().viewMode);
+    get().setViewMode(VIEW_MODES[(i + 1) % VIEW_MODES.length]);
+  },
 }));
 
 // ---------------------------------------------------------------------------
@@ -217,7 +245,7 @@ socket.on('connect', () => {
   useStore.setState({ connection: 'online' });
   // Rejoin after a reload or a dropped connection.
   const st = useStore.getState();
-  const code = st.room?.code ?? codeFromUrl() ?? localStorage.getItem(LS.room);
+  const code = st.room?.code ?? codeFromUrl() ?? tabStore.getItem(LS.room);
   if (code && st.name) void st.joinRoom(code);
 });
 socket.on('disconnect', () => useStore.setState({ connection: 'offline' }));
@@ -250,7 +278,7 @@ socket.on('game:update', (view) => {
 });
 
 socket.on('room:closed', (reason) => {
-  localStorage.removeItem(LS.room);
+  tabStore.removeItem(LS.room);
   setUrlForRoom(null);
   useStore.setState({ room: null, view: null, closedReason: reason });
 });

@@ -112,4 +112,15 @@ describe('rooms', () => {
     expect((await call(alice, 'room:rematch')).ok).toBe(true);
     await until(() => alice.room!.status === 'playing');
   }, 60000);
+
+  it('gives two players with the same name distinct names and separate seats', async () => {
+    const a = await client();
+    const b = await client();
+    const created = await call<{ code: string }>(a, 'room:create', { name: 'Pat', session: 'session-tab-1' });
+    const code = (created as { code: string }).code;
+    expect((await call(b, 'room:join', { code, name: 'pat', session: 'session-tab-2' })).ok).toBe(true);
+    await until(() => a.room?.seats.length === 2);
+    expect(a.room!.seats.map((s) => s.name)).toEqual(['Pat', 'pat 2']);
+    expect(a.room!.youId).not.toBe(b.room!.youId);
+  });
 });
