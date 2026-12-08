@@ -54,6 +54,8 @@ interface State {
   cameraResetKey: number;
   closedReason: string | null;
   viewMode: ViewMode;
+  /** The face-up card under the pointer in the 3D views, shown enlarged by the HUD. */
+  hovered: Card | null;
 
   setName: (name: string) => void;
   createRoom: () => Promise<boolean>;
@@ -74,6 +76,7 @@ interface State {
   resetCamera: () => void;
   setViewMode: (mode: ViewMode) => void;
   cycleViewMode: () => void;
+  setHovered: (card: Card | null) => void;
 }
 
 const LS = {
@@ -143,6 +146,7 @@ export const useStore = create<State>((set, get) => ({
   cameraResetKey: 0,
   closedReason: null,
   viewMode: loadViewMode(),
+  hovered: null,
 
   setName: (name) => {
     localStorage.setItem(LS.name, name);
@@ -235,6 +239,9 @@ export const useStore = create<State>((set, get) => ({
     localStorage.setItem('gemcrest.view', viewMode);
     set({ viewMode });
   },
+  setHovered: (hovered) => {
+    if (get().hovered?.id !== hovered?.id) set({ hovered });
+  },
   cycleViewMode: () => {
     const i = VIEW_MODES.indexOf(get().viewMode);
     get().setViewMode(VIEW_MODES[(i + 1) % VIEW_MODES.length]);
@@ -280,7 +287,7 @@ socket.on('game:update', (view) => {
   }
   // A new state invalidates choices made against the old one.
   const keep = prev && prev.seq === view.seq;
-  useStore.setState({ view, ...(keep ? {} : { picked: [], selected: null }) });
+  useStore.setState({ view, ...(keep ? {} : { picked: [], selected: null, hovered: null }) });
 });
 
 socket.on('room:closed', (reason) => {

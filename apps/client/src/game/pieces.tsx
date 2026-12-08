@@ -6,6 +6,7 @@ import type { Card, Patron, Tier, TokenColor } from '@gemcrest/engine';
 import { GEM_STYLE, TIER_STYLE } from '../theme';
 import { CARD_H, CARD_T, CARD_W, CHIP_H, CHIP_R, PATRON_S } from './layout';
 import { cardBackTexture, cardFaceTexture, patronTexture } from './textures';
+import { useStore } from '../store';
 
 // ---------------------------------------------------------------------------
 // Shared geometry & materials
@@ -184,8 +185,21 @@ interface CardProps {
 
 export function Card3D({ card, tier, onClick, glow = false, selected = false, dim = false }: CardProps) {
   const { hover, bind } = useHoverCursor(!!onClick);
+  const setHovered = useStore((s) => s.setHovered);
   const glowRef = useRef<THREE.MeshBasicMaterial>(null);
   const tex = card ? cardFaceTexture(card) : cardBackTexture(tier);
+  // Any face-up card, yours or not, can be previewed enlarged in the HUD.
+  const onPointerOver = (e: ThreeEvent<PointerEvent>) => {
+    bind.onPointerOver(e);
+    if (card) {
+      e.stopPropagation();
+      setHovered(card);
+    }
+  };
+  const onPointerOut = () => {
+    bind.onPointerOut();
+    if (card && useStore.getState().hovered?.id === card.id) setHovered(null);
+  };
   const faceMat = useMemo(
     () => new THREE.MeshStandardMaterial({ map: tex, roughness: 0.62, metalness: 0 }),
     [tex],
@@ -211,7 +225,8 @@ export function Card3D({ card, tier, onClick, glow = false, selected = false, di
             }
           : undefined
       }
-      {...bind}
+      onPointerOver={onPointerOver}
+      onPointerOut={onPointerOut}
     >
       <mesh geometry={cardGeo} material={cardEdgeMat} position-y={CARD_T / 2} castShadow receiveShadow />
       <mesh geometry={faceGeo} material={faceMat} rotation-x={-Math.PI / 2} position-y={CARD_T + 0.001} receiveShadow />

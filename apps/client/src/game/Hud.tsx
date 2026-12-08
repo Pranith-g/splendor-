@@ -511,6 +511,22 @@ function GameOver() {
   );
 }
 
+/** In the 3D views, the card under the pointer shown full size at the side of the screen. */
+function HoverPreview() {
+  const hovered = useStore((s) => s.hovered);
+  const selected = useStore((s) => s.selected);
+  const viewMode = useStore((s) => s.viewMode);
+  if (!hovered || selected || viewMode === '2d') return null;
+  return (
+    <div className="hover-preview" key={hovered.id} aria-hidden="true">
+      <CardImg card={hovered} width={210} />
+      <p>
+        {hovered.points ? `${hovered.points} prestige · ` : ''}gives <b style={{ color: GEM_STYLE[hovered.bonus].light }}>{GEM_STYLE[hovered.bonus].label}</b>
+      </p>
+    </div>
+  );
+}
+
 export function Hud() {
   useShortcuts();
   const view = useStore((s) => s.view)!;
@@ -521,6 +537,7 @@ export function Hud() {
   return (
     <div className="hud">
       <TopBar />
+      <HoverPreview />
       <PlayersPanel />
       <LogDrawer />
       <ActionPanel />
