@@ -72,6 +72,19 @@ export function RulesModal() {
           When someone reaches 15 prestige, the round is finished so everyone has had the same number of turns. Most prestige
           wins; on a tie, the merchant with fewer cards wins.
         </p>
+
+        <h3>Views and shortcuts</h3>
+        <ul>
+          <li>
+            Switch between <b>2D</b> (flat board, biggest cards), <b>3D</b> and <b>Cinematic</b> with the switch in the top bar,
+            or press <kbd>V</kbd>.
+          </li>
+          <li>In the 3D views, point at any card to see it full size.</li>
+          <li>
+            On your turn, <kbd>1</kbd>–<kbd>5</kbd> pick ruby, sapphire, emerald, amethyst and pearl. <kbd>Enter</kbd> takes the
+            picked gems and <kbd>Esc</kbd> cancels.
+          </li>
+        </ul>
         <p className="fine">Gemcrest is an independent fan-made game, not affiliated with any board game publisher.</p>
       </div>
     </div>
