@@ -1485,3 +1485,29 @@ h4 {
     animation: none;
   }
 }
+
+/* In 2D the selected card is already large and highlighted on the board, so the card popover
+   drops its copy of the card and stays short enough not to cover the bottom row. */
+.view-2d .action-panel.card-mode .card-img {
+  display: none;
+}
+.view-2d .action-panel.card-mode {
+  padding: 10px 16px;
+}
+.view-2d .action-panel.card-mode .card-meta,
+.view-2d .action-panel.card-mode .cost-row {
+  display: none;
+}
+.view-2d .action-panel.card-mode .card-actions {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  justify-content: center;
+  column-gap: 14px;
+  row-gap: 6px;
+}
+.view-2d .action-panel.card-mode .card-actions > .btn-row,
+.view-2d .action-panel.card-mode .card-actions > .err {
+  grid-column: 1 / -1;
+  justify-content: center;
+}
