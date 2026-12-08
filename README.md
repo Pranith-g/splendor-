@@ -13,7 +13,14 @@ affiliated with or endorsed by any board game publisher.**
 - Real-time online rooms: create a table, share the `/r/CODE` link, 2–4 seats
 - Computer opponents (Easy / Normal) to fill empty seats
 - Full 3D table (react-three-fiber): faceted gem chips, cards that fly when bought or reserved, deck refills, patrons
+- Three views, switched from the top bar or with <kbd>V</kbd>:
+  - **2D**: a flat board with large upright cards, the easiest to read
+  - **3D**: the table, with an enlarged preview of any card you point at
+  - **Cinematic**: a low camera with spotlight lighting and a slow drift
+- Keyboard play: <kbd>1</kbd>–<kbd>5</kbd> pick gems, <kbd>Enter</kbd> takes them, <kbd>Esc</kbd> cancels
+- Respects the system "reduce motion" setting
 - All card and patron art is drawn procedurally at runtime: no image files
+- Each browser tab is its own player, so two people can share one computer
 - Reconnect: reload or drop out and you get your seat back; a bot plays your turns while you're away (after 60 s)
 - Server-authoritative rules: hidden information (deck order, other players' blind reserves) never reaches the browser
 - Rematch, game log, rules page, synthesized sound effects, mobile layout
@@ -36,7 +43,7 @@ A patron visits automatically when your cards meet their wishes (3 prestige). Wh
 ```
 packages/engine   Pure TypeScript rules engine, card table, bot AI, Socket.IO protocol types
 apps/server       Node + Express + Socket.IO: rooms, bots, reconnects; serves the built client
-apps/client       Vite + React + react-three-fiber 3D client
+apps/client       Vite + React client: 3D table (react-three-fiber), 2D board, browser-only mode
 ```
 
 ## Develop
