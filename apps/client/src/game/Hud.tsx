@@ -19,6 +19,7 @@ import { canvasUrl, cardBackCanvas, cardFaceCanvas, patronCanvas } from '../art/
 import { useStore, VIEW_MODES, type ViewMode } from '../store';
 import { GEM_STYLE, TOKEN_ORDER } from '../theme';
 import { Chip } from '../ui/GemMark';
+import { useShortcuts } from './useShortcuts';
 
 function CardImg({ card, width = 120 }: { card: Card; width?: number }) {
   return <img className="card-img" src={canvasUrl(cardFaceCanvas(card))} width={width} alt={`${card.title}: ${card.points} prestige, produces ${card.bonus}`} />;
@@ -361,7 +362,7 @@ function ActionPanel() {
           </button>
         </div>
         <p className="hint">
-          {err ?? (after > 10 ? `You will have ${after} gems and must return ${after - 10}.` : 'Ready.')}
+          {err ?? (after > 10 ? `You will have ${after} gems and must return ${after - 10}.` : 'Ready. Press Enter to take, Esc to clear.')}
         </p>
       </div>
     );
@@ -370,7 +371,7 @@ function ActionPanel() {
   return (
     <div className="action-panel your-turn">
       <p className="status">
-        <b>Your turn.</b> Click gem piles to take gems, or click a card to buy or reserve it.
+        <b>Your turn.</b> Click gem piles (or press 1–5) to take gems, or click a card to buy or reserve it.
       </p>
     </div>
   );
@@ -511,6 +512,7 @@ function GameOver() {
 }
 
 export function Hud() {
+  useShortcuts();
   const view = useStore((s) => s.view)!;
   const room = useStore((s) => s.room)!;
   const youId = room.youId;
