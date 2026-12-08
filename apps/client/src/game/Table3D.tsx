@@ -29,6 +29,7 @@ import {
   type Vec3,
 } from './layout';
 import { Mover } from './Mover';
+import { prefersReducedMotion } from './motion';
 import { Card3D, Chip, Deck3D, Patron3D, TokenPile } from './pieces';
 import { matTexture, woodTexture } from './textures';
 
@@ -85,7 +86,7 @@ function CameraRig({ cinematic }: { cinematic: boolean }) {
   const axis = useMemo(() => new THREE.Vector3(0, 1, 0), []);
   const offset = useMemo(() => new THREE.Vector3(), []);
   useFrame(({ clock }) => {
-    if (!cinematic || !controls) return;
+    if (!cinematic || !controls || prefersReducedMotion()) return;
     if (performance.now() - lastTouch.current < 4000) return;
     const want = Math.sin(clock.elapsedTime * 0.11) * 0.16;
     const delta = want - sway.current;
@@ -210,7 +211,7 @@ function FlyLayer({ view, areas }: { view: GameView; areas: Map<string, Area> })
       else if (e.kind === 'buy') add(e.playerId, e.paid, false);
       else if (e.kind === 'reserve' && e.gold) add(e.playerId, { gold: 1 }, true);
     }
-    if (next.length) setFlights((f) => [...f, ...next]);
+    if (next.length && !prefersReducedMotion()) setFlights((f) => [...f, ...next]);
   }, [view, areas]);
 
   const remove = (key: string) => setFlights((f) => f.filter((x) => x.key !== key));
@@ -312,7 +313,9 @@ function CinematicLights() {
   }, [scene]);
   useFrame(({ clock }) => {
     // a gentle candle flicker
-    if (candle.current) candle.current.intensity = 9 + Math.sin(clock.elapsedTime * 7.3) * 0.8 + Math.sin(clock.elapsedTime * 13.1) * 0.5;
+    if (candle.current && !prefersReducedMotion()) {
+      candle.current.intensity = 9 + Math.sin(clock.elapsedTime * 7.3) * 0.8 + Math.sin(clock.elapsedTime * 13.1) * 0.5;
+    }
   });
   return (
     <>

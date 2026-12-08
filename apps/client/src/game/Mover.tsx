@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useFrame } from '@react-three/fiber';
+import { prefersReducedMotion } from './motion';
 import * as THREE from 'three';
 import type { Vec3 } from './layout';
 
@@ -82,7 +83,8 @@ export function Mover({ id, to, scale = 1, from, lift = 0, rotationY = 0, childr
     if (!g) return;
     const a = anim.current;
     if (a.t < 1) {
-      a.t = Math.min(1, a.t + dt / DURATION);
+      // With reduced motion, pieces jump straight to their new place.
+      a.t = prefersReducedMotion() ? 1 : Math.min(1, a.t + dt / DURATION);
       const k = ease(a.t);
       g.position.lerpVectors(a.start, a.end, k);
       g.position.y += Math.sin(Math.PI * k) * a.arc;
