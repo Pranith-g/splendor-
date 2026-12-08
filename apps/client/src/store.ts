@@ -13,6 +13,7 @@ import type {
   Tier,
 } from '@gemcrest/engine';
 import { sound } from './sound';
+import { nextPick } from './game/pickRules';
 import { LocalSocket } from './localServer';
 
 /**
@@ -209,16 +210,8 @@ export const useStore = create<State>((set, get) => ({
   pick: (gem) => {
     const { picked, view } = get();
     if (!view) return;
-    const bank = view.bank[gem];
-    let next: Gem[];
-    const count = picked.filter((g) => g === gem).length;
-    if (picked.length === 1 && picked[0] === gem) next = bank >= 4 ? [gem, gem] : [];
-    else if (count === 2) next = [];
-    else if (count === 1) next = picked.filter((g) => g !== gem);
-    else if (picked.length === 2 && picked[0] === picked[1]) next = [gem];
-    else if (picked.length >= 3) next = [gem];
-    else next = [...picked, gem];
-    if (next.some((g) => view.bank[g] < 1)) return;
+    const next = nextPick(picked, gem, view.bank);
+    if (!next) return;
     sound.click();
     set({ picked: next, selected: null });
   },
