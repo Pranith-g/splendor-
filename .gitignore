@@ -6,3 +6,7 @@ dist/
 .DS_Store
 coverage/
 .vercel
+*.tsbuildinfo
+.vite/
+.idea/
+.vscode/
