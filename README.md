@@ -76,3 +76,11 @@ runs the table in the browser instead: you play against computer opponents, and 
 friends are hidden. To keep online play, run the server on an always-on host and set
 `VITE_SERVER_URL` (for example `https://gemcrest.example.com`) on the Vercel project; the client
 then connects there. `GEMCREST_LOCAL=1` or `GEMCREST_LOCAL=0` forces either mode in any build.
+
+## Environment variables
+
+| Variable | Where | Purpose |
+|---|---|---|
+| `PORT` | server | Port the server listens on (default `3001`) |
+| `VITE_SERVER_URL` | client build | Socket.IO server to connect to, e.g. when the client is hosted statically |
+| `GEMCREST_LOCAL` | client build | `1` forces browser-only mode, `0` forces online mode, in any build |
